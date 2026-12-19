@@ -1,10 +1,41 @@
 # parabank-api-ui-java
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg">
+  <img src="docs/readme/banner-light.svg" alt="parabank-api-ui-java. Hybrid UI and REST API tests that check money movements match in both" width="100%">
+</picture>
+
 Hybrid UI and REST API test framework for a demo banking app, checking that money movements stay consistent between the API and the UI.
 
 [![E2E](https://github.com/rohi-mahajan6/parabank-api-ui-java/actions/workflows/e2e.yml/badge.svg)](https://github.com/rohi-mahajan6/parabank-api-ui-java/actions/workflows/e2e.yml)
+[![Top language](https://img.shields.io/github/languages/top/rohi-mahajan6/parabank-api-ui-java)](https://github.com/rohi-mahajan6/parabank-api-ui-java)
+[![Selenium](https://img.shields.io/badge/Selenium-4-43B02A?logo=selenium&logoColor=white)](https://www.selenium.dev)
+[![REST Assured](https://img.shields.io/badge/REST%20Assured-API%20tests-5C8A3A)](https://rest-assured.io)
+[![TestNG](https://img.shields.io/badge/TestNG-red)](https://testng.org)
+[![Allure](https://img.shields.io/badge/Allure-report-orange)](https://rohi-mahajan6.github.io/parabank-api-ui-java/)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
+[![License: MIT](https://img.shields.io/github/license/rohi-mahajan6/parabank-api-ui-java)](LICENSE)
+
+![Allure report overview on GitHub Pages](docs/readme/allure-overview.png)
+
+The [Allure report](https://rohi-mahajan6.github.io/parabank-api-ui-java/) on GitHub Pages, published by the scheduled run on 2026-12-19: 26 read-only tests on the public site, 40 passed and 6 known defects on the Docker copy. Times are shown in the viewer's time zone.
 
 > ⚠️ The target app is **ParaBank**, a public demo banking site by Parasoft used for practice. This project is not affiliated with Parasoft. The public site is only read. Anything that creates or moves data runs against a throwaway Docker copy in CI.
+
+## Contents
+
+- [1. Problem statement](#1-problem-statement)
+- [2. Application under test](#2-application-under-test)
+- [3. Scope](#3-scope)
+- [4. Architecture](#4-architecture)
+- [5. Tech stack](#5-tech-stack)
+- [6. Execution evidence](#6-execution-evidence)
+- [7. Known defects / findings](#7-known-defects--findings)
+- [Quick start](#quick-start)
+- [8. Run locally](#8-run-locally)
+- [9. CI/CD](#9-cicd)
+- [10. Responsible use](#10-responsible-use)
+- [11. Next steps](#11-next-steps)
 
 ## 1. Problem statement
 
@@ -18,6 +49,12 @@ Verify that money movements (transfer, bill pay, loan, opening an account) are c
 | Type         | Web UI + REST API (`/parabank/services/bank`, OpenAPI 3.0.1)                                                 |
 | Credentials  | Public demo credentials, read from `.env` locally and from repository secrets in CI. Never hard-coded.       |
 | Environments | `public`: parabank.parasoft.com, read-only smoke. `docker`: `parasoft/parabank` container in CI, full suite. |
+
+![ParaBank Accounts Overview signed in as the public demo user](docs/readme/app-overview.png)
+
+![ParaBank Transfer Funds form](docs/readme/app-transfer.png)
+
+The public site on 2026-12-19, signed in with the published demo account: Accounts Overview, and the Transfer Funds form (opened only, nothing submitted).
 
 ## 3. Scope
 
@@ -68,6 +105,18 @@ Verify that money movements (transfer, bill pay, loan, opening an account) are c
 └── .github/workflows/e2e.yml
 ```
 
+```mermaid
+flowchart LR
+    T[tests: api, ui, hybrid, contract] --> A[ApiClient<br/>REST Assured]
+    T --> P[page objects<br/>Selenium]
+    A -- "write calls" --> G{DockerGuard}
+    P -- "write actions" --> G
+    G -- "TEST_ENV=docker,<br/>not the public host" --> D[(parasoft/parabank<br/>Docker, CI)]
+    G -- "otherwise" --> X[WriteBlockedException]
+    A -- "reads" --> PUB[(parabank.parasoft.com<br/>read-only)]
+    P -- "reads" --> PUB
+```
+
 - **DockerGuard.** Every API method and page-object action that creates or changes data calls the guard first. It throws unless `TEST_ENV=docker` **and** the target is not the public ParaBank host. Writing to the public site is blocked in code, not just by convention.
 - **Two suites.** `testng-smoke.xml` runs only read-only tests. `testng-regression.xml` runs everything and is used only with Docker.
 - **Known starting data.** `DockerResetListener` calls `POST /initializeDB` once before the Docker suite (through the guard).
@@ -78,7 +127,8 @@ Verify that money movements (transfer, bill pay, loan, opening an account) are c
 
 Java 17, Maven, Selenium 4 (Selenium Manager), REST Assured, TestNG, AssertJ, Jackson, REST Assured JSON Schema Validator, Allure, dotenv-java, SLF4J, Docker (CI service container), GitHub Actions, GitHub Pages.
 
-Surefire is kept on 3.5.x: 3.6+ runs TestNG on the JUnit Platform and no longer reads TestNG suite XML files.
+> [!NOTE]
+> Surefire is kept on 3.5.x: 3.6+ runs TestNG on the JUnit Platform and no longer reads TestNG suite XML files.
 
 ## 6. Execution evidence
 
@@ -104,6 +154,10 @@ All 39 API requests recorded in the Allure attachments for that run were `GET`. 
 | CI runs               | [Actions](https://github.com/rohi-mahajan6/parabank-api-ui-java/actions/workflows/e2e.yml)    |
 | Live Allure report    | [rohi-mahajan6.github.io/parabank-api-ui-java](https://rohi-mahajan6.github.io/parabank-api-ui-java/) |
 | Scheduled runs (cron) | `30 0 * * *` UTC = 06:00 IST                                                                    |
+
+![GitHub Actions page of a scheduled E2E run](docs/readme/ci-run.png)
+
+The public page of [run 50449695746](https://github.com/rohi-mahajan6/parabank-api-ui-java/actions/runs/50449695746), the scheduled run on 2026-12-19: smoke, full Docker suite, Allure report and Pages deploy green.
 
 ## 7. Known defects / findings
 
@@ -133,6 +187,16 @@ Details in [docs/exploration-notes.md](docs/exploration-notes.md).
 | Q1 | Login (UI)       | A wrong password, and an unknown username, logged in as John Smith (2 of 2 attempts in fresh sessions). The API rejects the same credentials with 400.       | Not reproduced on Docker; public site only (CI run 45375606515, `wrongPasswordIsRejected` passed) |
 | Q6 | Transactions API | Date filters only accept `MM-dd-yyyy`. An ISO date (`2026-11-24`) returns 200 with an empty list instead of a validation error.                             | Observed on public site      |
 | Q7 | Transactions API | `GET /accounts/{id}/transactions` returns 400 "Could not find transactions for account #{id}" when there are none; the date filters return 200 `[]` instead. | Observed on public site      |
+
+## Quick start
+
+The smoke suite from [Run locally](#8-run-locally), with the output I got on a local run on 2026-12-19 (`.env` filled in with the published demo account).
+
+```bash
+mvn test
+```
+
+Ends with `Tests run: 26, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`; the suite took about 80 seconds here.
 
 ## 8. Run locally
 
